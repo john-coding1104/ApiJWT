@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: usbo_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: usbo_password
+      MYSQL_DATABASE: usbo_db
+      MYSQL_USER: usbo_user
+      MYSQL_PASSWORD: usbo_password
+    ports:
+      - "3309:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - usbo_network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: usbo_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: usbo_user
+      PMA_PASSWORD: usbo_password
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - usbo_network
+
+volumes:
+  db_data:
+
+networks:
+  usbo_network:

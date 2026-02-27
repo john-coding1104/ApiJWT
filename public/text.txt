@@ -1,0 +1,280 @@
+STEP 1:Create Symfony Project
+symfony new event_management --webapp
+
+DATABASE_URL="mysql://root:password@127.0.0.1:3306/event_management?serverVersion=8.0"
+php bin/console doctrine:database:create
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: retake_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: retake_password
+      MYSQL_DATABASE: retake_db
+      MYSQL_USER: retake_user
+      MYSQL_PASSWORD: retake_password
+    ports:
+      - "3309:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - retake_network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: retake_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: retake_user
+      PMA_PASSWORD: retake_password
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - retake_network
+
+volumes:
+  db_data:
+
+networks:
+  retake_network:
+
+
+MYSQL_ROOT_PASSWORD=retake_root_password
+MYSQL_DATABASE=retake_db
+MYSQL_USER=retake_user
+MYSQL_PASSWORD=retake_password
+
+DATABASE_URL="mysql://usbo_user:usbo_password@127.0.0.1:3309/usbo_db?serverVersion=8.0.32&charset=utf8mb4"
+
+
+STEP2: Install Required Packages
+composer require api
+composer require lexik/jwt-authentication-bundle
+composer require symfony/security-bundle
+composer require symfony/maker-bundle --dev
+composer require --dev doctrine/doctrine-fixtures-bundle
+
+STEP 3: Create Entities
+php bin/console make:user
+Options:
+Name: User
+Store in database? → yes
+Add password field? → yes
+
+use ApiPlatform\Metadata\ApiResource;
+
+#[ApiResource]
+class User implements UserInterface
+
+php bin/console make:entity Venue
+Add fields:
+name (string)
+address (string)
+capacity (integer)
+
+use ApiPlatform\Metadata\ApiResource;
+
+#[ApiResource]
+class Venue
+
+php bin/console make:entity Event
+Fields:
+title (string)
+description (text)
+startDate (datetime)
+endDate (datetime)
+price (float)
+maxAttendees (integer)
+status (string)
+
+Add relation? yes
+Relation type: ManyToOne
+Target entity: Venue
+Nullable? no
+
+#[ApiResource]
+class Event
+
+php bin/console make:migration
+php bin/console doctrine:migrations:migrate
+
+
+STEP 4 — Configure Security
+security:
+    password_hashers:
+        App\Entity\User:
+            algorithm: auto
+
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: username
+
+    firewalls:
+        login:
+            pattern: ^/api/login
+            stateless: true
+            json_login:
+                check_path: /api/login
+                username_path: email
+                password_path: password
+
+        api:
+            pattern: ^/api
+            stateless: true
+            jwt: ~
+
+        main:
+            lazy: true
+            provider: app_user_provider
+            form_login: true
+            logout: true
+
+    access_control:
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+
+STEP 5 — Configure JWT
+config/packages/lexik_jwt_authentication.yaml
+
+lexik_jwt_authentication:
+    secret_key: '%kernel.project_dir%/config/jwt/private.pem'
+    public_key: '%kernel.project_dir%/config/jwt/public.pem'
+    pass_phrase: ''
+    token_ttl: 3600
+
+STEP 6 — Create Web CRUD (Venue & Event)
+php bin/console make:crud Venue
+php bin/console make:crud Event
+
+testing:
+http://localhost:8000/venue
+http://localhost:8000/event
+
+
+STEP 7 — Registration Form
+php bin/console make:registration-form
+
+composer require symfonycasts/verify-email-bundle
+
+
+STEP 8 — Login Form
+php bin/console make:auth
+
+STEP 9 — Create Fixtures
+php bin/console make:fixtures
+
+public function load(ObjectManager $manager): void
+{
+    $user = new User();
+    $user->setEmail('admin@test.com');
+    $user->setRoles(['ROLE_ADMIN']);
+    $user->setPassword(
+        $this->passwordHasher->hashPassword($user, 'password')
+    );
+    $manager->persist($user);
+
+    $venue = new Venue();
+    $venue->setName('Main Hall');
+    $venue->setAddress('Manila');
+    $venue->setCapacity(500);
+    $manager->persist($venue);
+
+    $event = new Event();
+    $event->setTitle('Tech Conference');
+    $event->setDescription('Annual tech event');
+    $event->setStartDate(new \DateTime());
+    $event->setEndDate(new \DateTime('+1 day'));
+    $event->setPrice(100);
+    $event->setMaxAttendees(300);
+    $event->setStatus('Scheduled');
+    $event->setVenue($venue);
+    $manager->persist($event);
+
+    $manager->flush();
+}
+
+
+MAKE ApiLoginController.php
+
+<?php
+
+namespace App\Controller;
+
+use App\Repository\UserRepository;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+
+class ApiLoginController extends AbstractController
+{
+    #[Route('/api/login', name: 'api_login', methods: ['POST','GET'])]
+    public function login(
+        Request $request,
+        UserRepository $userRepository,
+        UserPasswordHasherInterface $passwordHasher,
+        JWTTokenManagerInterface $jwtManager
+    ): JsonResponse {
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!$data || !isset($data['email'], $data['password'])) {
+            return new JsonResponse(['error' => 'Invalid JSON'], 400);
+        }
+
+        $user = $userRepository->findOneBy(['email' => $data['email']]);
+
+        if (!$user) {
+            return new JsonResponse(['error' => 'User not found'], 401);
+        }
+
+        if (!$passwordHasher->isPasswordValid($user, $data['password'])) {
+            return new JsonResponse(['error' => 'Invalid credentials'], 401);
+        }
+
+        $token = $jwtManager->create($user);
+
+        return new JsonResponse([
+            'token' => $token,
+            'user' => [
+                'id' => $user->getId(),
+                'email' => $user->getEmail()
+            ]
+        ]);
+    }
+}
+
+
+api_platform.yaml
+
+api_platform:
+    title: Hello API Platform
+    version: 1.0.0
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+            
+    formats:
+        jsonld: [ 'application/ld+json' ]
+        json: [ 'application/json' ]
+        jsonpatch: [ 'application/merge-patch+json', 'application/json' ]
+
+STEP 10 — Test API
+symfony server:start
+http://localhost:8000/api
+
+POST /api/login
+{
+  "email": "admin@test.com",
+  "password": "password"
+}
+
+Authorization: Bearer YOUR_TOKEN
