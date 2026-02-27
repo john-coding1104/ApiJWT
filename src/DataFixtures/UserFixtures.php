@@ -24,7 +24,7 @@ class UserFixtures extends Fixture
         $user->setRoles(['ROLE_USER']); // set roles
 
         // Hash password
-        $hashedPassword = $this->passwordHasher->hashPassword($user, 'password123');
+        $hashedPassword = $this->passwordHasher->hashPassword($user, 'rio12345');
         $user->setPassword($hashedPassword);
 
         $manager->persist($user);

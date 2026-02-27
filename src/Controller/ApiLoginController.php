@@ -22,11 +22,11 @@ class ApiLoginController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
-        if (!$data || !isset($data['email'], $data['password'])) {
+        if (!$data || !isset($data['username'], $data['password'])) {
             return new JsonResponse(['error' => 'Invalid JSON'], 400);
         }
 
-        $user = $userRepository->findOneBy(['email' => $data['email']]);
+        $user = $userRepository->findOneBy(['username' => $data['username']]);
 
         if (!$user) {
             return new JsonResponse(['error' => 'User not found'], 401);
@@ -42,7 +42,7 @@ class ApiLoginController extends AbstractController
             'token' => $token,
             'user' => [
                 'id' => $user->getId(),
-                'email' => $user->getEmail()
+                'username' => $user->getUsername()
             ]
         ]);
     }

@@ -45,7 +45,7 @@ class RegistrationController extends AbstractController
                 (new TemplatedEmail())
                     ->from(new Address('noreply@usbo.local', 'USBO App'))
                     ->to((string) $user->getUsername())
-                    ->subject('Please Confirm your Email')
+                    ->subject('Please Confirm your Account')
                     ->htmlTemplate('registration/confirmation_email.html.twig')
             );
 
@@ -76,7 +76,7 @@ class RegistrationController extends AbstractController
         }
 
         // @TODO Change the redirect on success and handle or remove the flash message in your templates
-        $this->addFlash('success', 'Your email address has been verified.');
+        $this->addFlash('success', 'Your account has been verified.');
 
         return $this->redirectToRoute('app_register');
     }

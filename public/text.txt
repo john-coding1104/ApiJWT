@@ -91,10 +91,23 @@ price (float)
 maxAttendees (integer)
 status (string)
 
-Add relation? yes
-Relation type: ManyToOne
-Target entity: Venue
-Nullable? no
+PS C:\Users\John Rio\usba> symfony console make:entity venue
+ Your entity already exists! So let's add some new fields!
+
+ New property name (press <return> to stop adding fields):
+ > venue
+Field type (enter ? to see all types) [string]:
+ > relation
+What class should this entity be related to?:
+ > event 
+Relation type? [ManyToOne, OneToMany, ManyToMany, OneToOne]:
+ > ManyToOne
+Is the Venue.venue property allowed to be null (nullable)? (yes/no) [yes]:
+ > no
+Do you want to add a new property to event so that you can access/update Venue objects from it - e.g. $event->getVenues()? (yes/no) [yes]:
+ > no
+
+
 
 #[ApiResource]
 class Event
@@ -136,7 +149,10 @@ security:
             logout: true
 
     access_control:
+        - { path: ^/api/login, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/event, roles: ROLE_USER }
+        - { path: ^/venue, roles: ROLE_USER }
 
 STEP 5 — Configure JWT
 config/packages/lexik_jwt_authentication.yaml

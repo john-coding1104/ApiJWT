@@ -6,39 +6,65 @@ use App\Repository\EventRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
+use ApiPlatform\Metadata\Delete;
+use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: EventRepository::class)]
-#[ApiResource]
+#[ApiResource(
+    operations: [
+        new Get(),
+        new GetCollection(),
+        new Post(),
+        new Put(),
+        new Delete(),
+        
+        ],
+        normalizationContext: ['groups' => ['event:read']],
+        denormalizationContext: ['groups' => ['event:write']]
+)]
 class Event
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['event:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['event:read', 'event:write'])]
     private ?string $title = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Groups(['event:read', 'event:write'])]
     private ?string $description = null;
 
     #[ORM\Column]
+    #[Groups(['event:read', 'event:write'])]
     private ?\DateTime $startDate = null;
 
     #[ORM\Column]
+    #[Groups(['event:read', 'event:write'])]
     private ?\DateTime $endDate = null;
 
     #[ORM\Column]
+    #[Groups(['event:read', 'event:write'])]
     private ?float $price = null;
 
     #[ORM\Column]
+    #[Groups(['event:read', 'event:write'])]
     private ?int $maxAttendees = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['event:read', 'event:write'])]
     private ?string $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'events')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['event:read', 'event:write'])]
     private ?Venue $venue = null;
 
     public function getId(): ?int

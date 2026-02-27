@@ -1,0 +1,235 @@
+WEBDEV STEPS
+
+1. symphony new "name sa proj" --webapp
+- disable the to docker 
+- create file name it to "docker-compose.yaml"
+- go to your previous docker and copy what is inside paste it to the file you create.
+- edit it
+- env, comment the one that is uncomment and uncomment the second data.
+- docker compose up -d
+
+MAKING ENTITY:
+
+1. symphony console make:Entity (name sa entity)
+* to relation for example ( task & User)
+- symfony console make:Entity Task
+- enter Task
+- New property name: user
+- Field Type: relation
+- What class should this entity be related to?: User
+- choose relation : depends m2m,o2m, m2m, o2o
+- no
+- symfony console make:migration
+- symfony console doctrine:migration:migrate
+
+MAKING CRUD
+
+1. symfony console make:crud (name sa entity na imo kuanan ug crud)
+- yes
+- symfony console make:migration
+- symfony console doctrine:migration:migrate
+
+MAKE RELATION
+
+-symphony console make:entity (name sa imo entity)
+name sa second entity na imo e relate
+type:relation
+name again sa imo second entity
+ManyToOne
+no 
+yes
+name sa first entity
+no
+
+
+HOW TO MAKE USER
+
+1. symfony console make:user
+- yes 
+- username
+- yes
+- symfony console make:migration
+- symfony console doctrine:migration:migrate
+
+HOW TO MAKE AUTH
+ 1. symfony console make:auth 
+- Loginauthenticator
+- 1
+- go to loginauthencator
+- uncomment this 
+    
+
+ 	 return new RedirectResponse($this->urlGenerator->generate('app_dashboard'));
+        #throw new \Exception('TODO: provide a valid redirect inside '.__FILE__);
+
+- go to login controller and uncomment the (if something)
+
+HOW TO MAKE REGISTRATION FORM
+- symfony console make:registration-form
+- yes
+- no
+- yes 
+- yes
+
+
+HOW TO MAKE API
+- composer require api
+- go to YOUR ENTITY and put this lalom sa ORM
+    - insert #[ApiResource(
+    operations: [
+        new Get(),
+        new GetCollection(),
+        new Post(),
+        new Get(),
+        new Put(),
+        new Delete()
+    ],
+
+normalizationContext: ['groups' => ['practice_api:read']],
+    denormalizationContext: ['groups' => ['practice_api:write']]
+
+)]
+
+- ENTER THIS USE KEYS
+
+use App\Repository\PracticetaskRepository;
+use Doctrine\ORM\Mapping as ORM;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
+use ApiPlatform\Metadata\Delete;
+use Symfony\Component\Serializer\Attribute\Groups;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\GetCollection;
+
+- Field this into your entity
+- #[Groups(['practice_api:read'])]
+    private ?int $id = null;
+
+- GO TO API-PLATFORM.YAML
+- apply this 
+	formats:
+        	jsonld: ['application/ld+json']
+        	json: ['application/json']
+
+-Go to security.yaml & insert this to firewall
+ 
+api_platform:
+            pattern: ^/api
+            stateless: true
+            provider: users_in_memory
+
+
+
+TO MAKE FIXTURES
+- composer require --dev orm-fixtures
+- symfony console make:fixtures
+- UserFixtures
+- copy the userfixtures repo
+- symfony console doctrine:fixtures:load 
+- yes
+
+HOW TO CONFIGURE JWT
+
+1. composer require lexik/jwt-authentication-bundle
+2.  composer update
+3. "C:\Program Files\Git\usr\ssl\openssl.cnf"
+4.  $env:OPENSSL_CONF="C:\Program Files\Git\usr\ssl\openssl.cnf" 
+symfony console lexik:jwt:generate-keypair
+- it will create a jwt folder
+- adtos security and look for api_platform
+6. json_login: 			(ibutang nasya sa lalom sa provider)
+	check_path: /api/login
+	username_path: username
+	password_path: password  
+	
+ 
+7. jwt: ~ (ibutang ubos sa api_platform)
+8. Create a controller (ApiLoginController.php)
+- inside ApiloginController
+ 
+	<? php 
+	namespace App/Controller;
+
+	use Synfony\Bundle\FrameworkBundle\Controller\AbstractController;
+	use Symfony\Component\HttpFoundation\JsonResponse;	
+	use Symfony\Component\Routing\Annotation\Route;
+	use Symfony\Component\Security\Http\Attribute\currentUser;
+	use App\Entity\User;
+
+
+	class ApiLoginCOntroller extends AbstractController
+
+	
+	{
+
+		#[Route('/api/login', name: 'api_login', methods: [POST])]
+		public function login (#[CurrentUser] ?User $user);
+		{
+			if (null===$user){
+			    return $this->json(['message' => 'missing credentials'], 401);
+			}
+
+			return $this->json([
+				'user' => $user->getUserIdentifier(),
+				'roles' => $user->getRoles(),
+			])
+		}
+	}
+
+
+
+
+9. success_handler: lexik_jwt_authentication.handler.authentication_success  (ibutang ng duha sa password _pat, adto kas security)
+   failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
+10. Go to access Control and put this 
+
+	-  { path: ^/api/login, roles: PUBLIC_ACCESS}
+	-  { path: ^/api/login, roles: -S_AUTHENTICATED}
+	-  { path: ^/product, roles: ROLE_USER}
+
+
+open routes.yaml
+
+ - api_login_check: 
+    path: /api/login
+    
+controllers:
+    resource: routing.controllers
+
+
+11. go to postman
+
+-header 
+- key ( authorization)
+value ( beaver  then token )
+- i check ra then send
+
+- to get token 
+
+api\login
+
+"username": " "
+"password": " " 
+-click send
+-copy the token
+
+
+
+
+public function getVenue(): ?Venue  // Capital V
+    {
+        return $this->venue;
+    }
+
+    public function setVenue(?Venue $venue): static // Capital V for the type hint
+    {
+        $this->venue = $venue;
+
+        return $this;
+    }
+
+
+
+
